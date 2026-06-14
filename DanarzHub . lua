@@ -1,0 +1,469 @@
+--[[
+    ╔═══════════════════════════════════════════════════════════════════╗
+    ║                                                                   ║
+    ║     ██████╗  █████╗ ███╗   ██╗ █████╗ ██████╗ ███████╗           ║
+    ║     ██╔══██╗██╔══██╗████╗  ██║██╔══██╗██╔══██╗╚══███╔╝           ║
+    ║     ██║  ██║███████║██╔██╗ ██║███████║██████╔╝  ███╔╝            ║
+    ║     ██║  ██║██╔══██║██║╚██╗██║██╔══██║██╔══██╗ ███╔╝             ║
+    ║     ██████╔╝██║  ██║██║ ╚████║██║  ██║██║  ██║███████╗           ║
+    ║     ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═══╝╚═╝  ╚═╝╚═╝  ╚═╝╚══════╝           ║
+    ║                                                                   ║
+    ║                      D A N A R Z   H U B                          ║
+    ║                      B L A D E   B A L L                          ║
+    ║                         V E R S I   5.0                           ║
+    ║                                                                   ║
+    ╚═══════════════════════════════════════════════════════════════════╝
+--]]
+
+-- ============================================
+-- LOAD LIBRARY RAYFIELD (STABIL)
+-- ============================================
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- ============================================
+-- KONFIGURASI KEY SYSTEM
+-- ============================================
+local HttpService = game:GetService("HttpService")
+local KeyURL = "https://gist.githubusercontent.com/danarzhub/2220fccbb8f14042f53886663a878e9a/raw/e49c6203d01c50de814e2818ac35cd9b318a6fb2/keys.json"
+
+local OwnerKeys = {
+    "DANARZ-OWNER-2024",
+}
+
+local FallbackKeys = {
+    ["FREE-TRIAL"] = "Trial",
+    ["DEMO-2024"] = "Demo",
+}
+
+-- Variabel
+local KeyDatabase = {}
+local IsVerified = false
+local UserLevel = nil
+local IsOwner = false
+local CurrentKey = nil
+
+-- ============================================
+-- FUNGSI LOAD KEY DARI WEB
+-- ============================================
+local function LoadKeyDatabase()
+    local success, response = pcall(function()
+        return game:HttpGet(KeyURL)
+    end)
+    
+    if success and response then
+        local decoded = HttpService:JSONDecode(response)
+        if type(decoded) == "table" then
+            KeyDatabase = decoded
+            return true
+        end
+    end
+    
+    KeyDatabase = FallbackKeys
+    return false
+end
+
+-- ============================================
+-- FUNGSI VERIFIKASI KEY
+-- ============================================
+local function VerifyKey(key)
+    key = string.upper(key)
+    
+    for _, ownerKey in pairs(OwnerKeys) do
+        if key == ownerKey then
+            IsOwner = true
+            UserLevel = "Owner"
+            IsVerified = true
+            CurrentKey = key
+            return true, "Owner"
+        end
+    end
+    
+    if KeyDatabase[key] then
+        UserLevel = KeyDatabase[key]
+        IsVerified = true
+        CurrentKey = key
+        return true, KeyDatabase[key]
+    end
+    
+    return false, nil
+end
+
+-- ============================================
+-- SAVE/LOAD KEY
+-- ============================================
+local KeySaveFile = "DanarzHub_Key"
+
+local function SaveKeyToFile(key)
+    pcall(function() writefile(KeySaveFile .. ".txt", key) end)
+end
+
+local function LoadKeyFromFile()
+    local success, data = pcall(function() return readfile(KeySaveFile .. ".txt") end)
+    if success and data then return data end
+    return nil
+end
+
+-- ============================================
+-- GUI KEY SYSTEM
+-- ============================================
+local function ShowKeyWindow()
+    LoadKeyDatabase()
+    
+    local Window = Rayfield:CreateWindow({
+        Name = "Danarz Hub | Key System",
+        LoadingTitle = "Danarz Hub",
+        LoadingSubtitle = "Enter your license key",
+        ConfigurationSaving = {Enabled = false},
+        KeySystem = false,
+    })
+    
+    local KeyTab = Window:CreateTab("Activation", 4483362458)
+    
+    KeyTab:CreateParagraph({
+        Title = "🔑 Enter License Key",
+        Content = "Get your key from official distributor.\n\nTrial Key: FREE-TRIAL"
+    })
+    
+    local KeyInput = nil
+    
+    KeyTab:CreateInput({
+        Name = "License Key",
+        PlaceholderText = "Enter your key here...",
+        RemoveTextAfterFocus = false,
+        Callback = function(text)
+            KeyInput = text
+        end
+    })
+    
+    KeyTab:CreateButton({
+        Name = "✓ Activate Key",
+        Callback = function()
+            if KeyInput and KeyInput ~= "" then
+                local success, level = VerifyKey(KeyInput)
+                if success then
+                    SaveKeyToFile(KeyInput)
+                    Rayfield:Notify({
+                        Title = "Success!",
+                        Content = "Welcome " .. level .. " User!",
+                        Duration = 3
+                    })
+                    task.wait(1)
+                    Window:Destroy()
+                    LoadMainScript()
+                else
+                    Rayfield:Notify({
+                        Title = "Invalid Key!",
+                        Content = "Please check your key and try again",
+                        Duration = 3
+                    })
+                end
+            end
+        end
+    })
+end
+
+-- ============================================
+-- SCRIPT UTAMA
+-- ============================================
+local function LoadMainScript()
+    -- ============================================
+    -- KONFIGURASI GAME
+    -- ============================================
+    local DanarzConfig = {
+        AutoParry = false, ParryRange = 45, ParrySpeed = 70,
+        ManualSpam = false, SpeedBoost = false, WalkSpeed = 32,
+        JumpPower = 70, SkinMode = false, SelectedSkin = "Default",
+        VisualEffect = true, AntiStun = false, FPSBoost = false,
+    }
+    
+    local SaveFile = "DanarzHub_BladeBall"
+    
+    local function SaveConfig()
+        local encoded = HttpService:JSONEncode(DanarzConfig)
+        pcall(function() writefile(SaveFile .. ".json", encoded) end)
+    end
+    
+    local function LoadConfig()
+        local success, data = pcall(function() return readfile(SaveFile .. ".json") end)
+        if success and data then
+            local decoded = HttpService:JSONDecode(data)
+            for k, v in pairs(decoded) do DanarzConfig[k] = v end
+        end
+    end
+    LoadConfig()
+    
+    -- ============================================
+    -- VARIABEL UTAMA
+    -- ============================================
+    local Players = game:GetService("Players")
+    local Player = Players.LocalPlayer
+    local UIS = game:GetService("UserInputService")
+    local RS = game:GetService("RunService")
+    local TS = game:GetService("TweenService")
+    local VIM = game:GetService("VirtualInputManager")
+    
+    local AutoParryThread = nil
+    local SpamConnection = nil
+    local SpeedConnection = nil
+    local StunConnection = nil
+    local LastParryTime = 0
+    
+    -- ============================================
+    -- FUNGSI PARRY
+    -- ============================================
+    local function Parry()
+        local now = tick()
+        if now - LastParryTime < (DanarzConfig.ParrySpeed / 1000) then return end
+        
+        local remote = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+        if remote then
+            local parryRemote = remote:FindFirstChild("ParryButtonPress")
+            if parryRemote then
+                parryRemote:FireServer()
+                LastParryTime = now
+                return
+            end
+        end
+        
+        VIM:SendMouseButtonEvent(0, 0, 0, true, game, 0)
+        task.wait(0.008)
+        VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0)
+        LastParryTime = now
+    end
+    
+    -- ============================================
+    -- AUTO PARRY
+    -- ============================================
+    local function StartAutoParry()
+        if AutoParryThread then task.cancel(AutoParryThread) end
+        if not DanarzConfig.AutoParry then return end
+        
+        AutoParryThread = task.spawn(function()
+            while DanarzConfig.AutoParry and RS:IsRunning() do
+                task.wait(0.02)
+                local balls = workspace:FindFirstChild("Balls")
+                if not balls then continue end
+                local char = Player.Character
+                local targeted = char and char:FindFirstChild("Highlight")
+                if not targeted then continue end
+                local cam = workspace.CurrentCamera
+                if not cam then continue end
+                
+                for _, ball in ipairs(balls:GetChildren()) do
+                    if ball:IsA("BasePart") and ball:GetAttribute("realBall") == true then
+                        local dist = (ball.Position - cam.Focus.Position).Magnitude
+                        if dist <= DanarzConfig.ParryRange then
+                            Parry()
+                            if DanarzConfig.VisualEffect then
+                                local effect = Instance.new("Part")
+                                effect.Size = Vector3.new(2.5, 0.2, 2.5)
+                                effect.Position = ball.Position
+                                effect.Anchored = true
+                                effect.CanCollide = false
+                                effect.BrickColor = BrickColor.new("Cyan")
+                                effect.Material = Enum.Material.Neon
+                                effect.Transparency = 0.3
+                                effect.Parent = workspace
+                                TS:Create(effect, TweenInfo.new(0.2), {Transparency = 1, Size = Vector3.new(5, 0.2, 5)}):Play()
+                                task.wait(0.2)
+                                effect:Destroy()
+                            end
+                            break
+                        end
+                    end
+                end
+            end
+        end)
+    end
+    
+    -- ============================================
+    -- MANUAL SPAM
+    -- ============================================
+    local function StartManualSpam()
+        if SpamConnection then SpamConnection:Disconnect() end
+        if not DanarzConfig.ManualSpam then return end
+        
+        SpamConnection = UIS.InputBegan:Connect(function(input, processed)
+            if processed then return end
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or
+               input.UserInputType == Enum.UserInputType.Touch then
+                Parry()
+            end
+        end)
+    end
+    
+    -- ============================================
+    -- SPEED BOOST
+    -- ============================================
+    local function ApplySpeedBoost()
+        local char = Player.Character
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if hum then
+            if DanarzConfig.SpeedBoost then
+                hum.WalkSpeed = DanarzConfig.WalkSpeed
+                hum.JumpPower = DanarzConfig.JumpPower
+            else
+                hum.WalkSpeed = 16
+                hum.JumpPower = 50
+            end
+        end
+    end
+    
+    local function StartSpeedBoost()
+        if SpeedConnection then SpeedConnection:Disconnect() end
+        ApplySpeedBoost()
+        SpeedConnection = Player.CharacterAdded:Connect(function()
+            task.wait(0.3)
+            ApplySpeedBoost()
+        end)
+    end
+    
+    -- ============================================
+    -- ANTI STUN
+    -- ============================================
+    local function StartAntiStun()
+        if StunConnection then StunConnection:Disconnect() end
+        if not DanarzConfig.AntiStun then return end
+        
+        StunConnection = Player.CharacterAdded:Connect(function(char)
+            local hum = char:WaitForChild("Humanoid")
+            hum.StateChanged:Connect(function(old, new)
+                if new == Enum.HumanoidStateType.GettingUp or new == Enum.HumanoidStateType.Stunned then
+                    task.wait(0.05)
+                    if hum and hum.Parent then hum:ChangeState(Enum.HumanoidStateType.Running) end
+                end
+            end)
+        end)
+    end
+    
+    -- ============================================
+    -- SKIN DATABASE
+    -- ============================================
+    local Skins = {
+        ["Default"] = nil, ["Dragon Soul"] = 201, ["Phoenix Blaze"] = 202,
+        ["Shadow Reaper"] = 203, ["Frost Giant"] = 204, ["Inferno"] = 205,
+        ["Neon Racer"] = 206, ["Cosmic"] = 207, ["Void Walker"] = 208,
+        ["Thunder God"] = 209, ["Ocean King"] = 210, ["Earth Shaker"] = 211,
+        ["Light Angel"] = 212, ["Dark Demon"] = 213, ["Mecha Core"] = 214, ["Crystal"] = 215,
+    }
+    
+    local function ApplySkin()
+        if not DanarzConfig.SkinMode then return end
+        local skinID = Skins[DanarzConfig.SelectedSkin]
+        if not skinID then return end
+        local remote = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+        if remote then
+            local equip = remote:FindFirstChild("EquipSkin") or remote:FindFirstChild("SelectSkin")
+            if equip then equip:FireServer(skinID) end
+        end
+    end
+    
+    -- ============================================
+    -- FPS BOOST
+    -- ============================================
+    local function StartFPSBoost()
+        if DanarzConfig.FPSBoost then
+            pcall(function()
+                settings().Rendering.QualityLevel = 1
+                game:GetService("Workspace").GlobalShadows = false
+                game:GetService("Lighting").GlobalShadows = false
+            end)
+        end
+    end
+    
+    -- ============================================
+    -- APPLY ALL SETTINGS
+    -- ============================================
+    local function ApplyAllSettings()
+        StartAutoParry()
+        StartManualSpam()
+        StartSpeedBoost()
+        StartAntiStun()
+        ApplySkin()
+        StartFPSBoost()
+    end
+    
+    -- ============================================
+    -- DANARZ HUB UI (RAYFIELD)
+    -- ============================================
+    local Window = Rayfield:CreateWindow({
+        Name = "Danarz Hub | Blade Ball " .. (IsOwner and "[OWNER]" : "[" .. UserLevel .. "]"),
+        LoadingTitle = "Danarz Hub",
+        LoadingSubtitle = "Welcome " .. Player.Name .. "!",
+        ConfigurationSaving = {Enabled = false},
+        KeySystem = false,
+    })
+    
+    -- Tab Combat
+    local CombatTab = Window:CreateTab("⚔️ Combat", 4483362458)
+    CombatTab:CreateSection("Auto Parry")
+    CombatTab:CreateToggle({Name = "Enable Auto Parry", CurrentValue = DanarzConfig.AutoParry, Callback = function(v) DanarzConfig.AutoParry = v StartAutoParry() SaveConfig() end})
+    CombatTab:CreateSlider({Name = "Parry Range", Range = {20, 80}, Increment = 5, Suffix = "studs", CurrentValue = DanarzConfig.ParryRange, Callback = function(v) DanarzConfig.ParryRange = v SaveConfig() end})
+    CombatTab:CreateSlider({Name = "Parry Speed (ms)", Range = {30, 300}, Increment = 10, Suffix = "ms", CurrentValue = DanarzConfig.ParrySpeed, Callback = function(v) DanarzConfig.ParrySpeed = v SaveConfig() end})
+    CombatTab:CreateSection("Manual Spam")
+    CombatTab:CreateToggle({Name = "Manual Spam (Click/Tap)", CurrentValue = DanarzConfig.ManualSpam, Callback = function(v) DanarzConfig.ManualSpam = v StartManualSpam() SaveConfig() end})
+    
+    -- Tab Movement
+    local MoveTab = Window:CreateTab("🏃 Movement", 4483362458)
+    MoveTab:CreateSection("Speed Boost")
+    MoveTab:CreateToggle({Name = "Enable Speed Boost", CurrentValue = DanarzConfig.SpeedBoost, Callback = function(v) DanarzConfig.SpeedBoost = v StartSpeedBoost() SaveConfig() end})
+    MoveTab:CreateSlider({Name = "Walk Speed", Range = {16, 120}, Increment = 1, Suffix = "speed", CurrentValue = DanarzConfig.WalkSpeed, Callback = function(v) DanarzConfig.WalkSpeed = v if DanarzConfig.SpeedBoost then ApplySpeedBoost() end SaveConfig() end})
+    MoveTab:CreateSlider({Name = "Jump Power", Range = {50, 150}, Increment = 5, Suffix = "power", CurrentValue = DanarzConfig.JumpPower, Callback = function(v) DanarzConfig.JumpPower = v if DanarzConfig.SpeedBoost then ApplySpeedBoost() end SaveConfig() end})
+    MoveTab:CreateSection("Protection")
+    MoveTab:CreateToggle({Name = "Anti Stun", CurrentValue = DanarzConfig.AntiStun, Callback = function(v) DanarzConfig.AntiStun = v StartAntiStun() SaveConfig() end})
+    
+    -- Tab Skin
+    local SkinTab = Window:CreateTab("🎨 Skin", 4483362458)
+    SkinTab:CreateSection("Skin Enchanter")
+    SkinTab:CreateToggle({Name = "Enable Skin Changer", CurrentValue = DanarzConfig.SkinMode, Callback = function(v) DanarzConfig.SkinMode = v if v then ApplySkin() end SaveConfig() end})
+    local SkinOptions = {} for name in pairs(Skins) do table.insert(SkinOptions, name) end
+    SkinTab:CreateDropdown({Name = "Select Skin", Options = SkinOptions, CurrentOption = DanarzConfig.SelectedSkin, Callback = function(v) DanarzConfig.SelectedSkin = v if DanarzConfig.SkinMode then ApplySkin() end SaveConfig() end})
+    
+    -- Tab Settings
+    local SetTab = Window:CreateTab("⚙️ Settings", 4483362458)
+    SetTab:CreateSection("Visual")
+    SetTab:CreateToggle({Name = "Parry Visual Effect", CurrentValue = DanarzConfig.VisualEffect, Callback = function(v) DanarzConfig.VisualEffect = v SaveConfig() end})
+    SetTab:CreateSection("Performance")
+    SetTab:CreateToggle({Name = "FPS Boost", CurrentValue = DanarzConfig.FPSBoost, Callback = function(v) DanarzConfig.FPSBoost = v StartFPSBoost() SaveConfig() end})
+    SetTab:CreateSection("Data")
+    SetTab:CreateButton({Name = "💾 Save Settings", Callback = function() SaveConfig() Rayfield:Notify({Title = "Saved", Content = "Settings saved!", Duration = 2}) end})
+    SetTab:CreateButton({Name = "🔄 Reset Settings", Callback = function() DanarzConfig = {AutoParry = false, ParryRange = 45, ParrySpeed = 70, ManualSpam = false, SpeedBoost = false, WalkSpeed = 32, JumpPower = 70, SkinMode = false, SelectedSkin = "Default", VisualEffect = true, AntiStun = false, FPSBoost = false} SaveConfig() ApplyAllSettings() Rayfield:Notify({Title = "Reset", Content = "Settings reset to default!", Duration = 2}) end})
+    
+    -- Tab Owner (khusus owner)
+    if IsOwner then
+        local OwnerTab = Window:CreateTab("👑 Owner", 4483362458)
+        OwnerTab:CreateSection("Developer Panel")
+        OwnerTab:CreateParagraph({Title = "Owner Mode Active", Content = "Welcome " .. Player.Name .. "!"})
+        OwnerTab:CreateButton({Name = "🔑 Generate Trial Key", Callback = function() local key = "TRIAL-" .. math.random(1000,9999) setclipboard(key) Rayfield:Notify({Title = "Key Generated", Content = key .. " copied!", Duration = 3}) end})
+        OwnerTab:CreateButton({Name = "🎨 Unlock All Skins", Callback = function() for _, id in pairs(Skins) do if id then pcall(function() game:GetService("ReplicatedStorage"):FindFirstChild("Remotes"):FindFirstChild("EquipSkin"):FireServer(id) task.wait(0.05) end) end end Rayfield:Notify({Title = "Owner", Content = "All skins unlocked!", Duration = 2}) end})
+        OwnerTab:CreateButton({Name = "📋 Copy Key URL", Callback = function() setclipboard(KeyURL) Rayfield:Notify({Title = "Copied", Content = "Key URL copied!", Duration = 2}) end})
+    end
+    
+    -- Tab Info
+    local InfoTab = Window:CreateTab("ℹ️ Info", 4483362458)
+    InfoTab:CreateParagraph({Title = "✨ Danarz Hub v5.0", Content = "User: " .. Player.Name .. "\nLevel: " .. (IsOwner and "OWNER" or UserLevel) .. "\n\nFeatures:\n✓ Auto Parry\n✓ Manual Spam\n✓ Speed Boost\n✓ Skin Changer\n✓ Anti Stun\n✓ FPS Boost\n✓ Auto Save\n\nThanks for using Danarz Hub!"})
+    InfoTab:CreateButton({Name = "🧪 Test Parry", Callback = function() Parry() Rayfield:Notify({Title = "Test", Content = "Parry sent!", Duration = 1}) end})
+    
+    -- ============================================
+    -- STARTUP
+    -- ============================================
+    ApplyAllSettings()
+    Rayfield:Notify({Title = "Danarz Hub", Content = "Welcome " .. (IsOwner and "Owner " or "") .. Player.Name .. "!", Duration = 3})
+    
+    task.spawn(function() while true do task.wait(30) SaveConfig() end end)
+end
+
+-- ============================================
+-- CEK KEY TERSIMPAN
+-- ============================================
+local savedKey = LoadKeyFromFile()
+if savedKey then
+    local success = VerifyKey(savedKey)
+    if success then
+        LoadMainScript()
+    else
+        ShowKeyWindow()
+    end
+else
+    ShowKeyWindow()
+end
